@@ -498,6 +498,7 @@ let clearHistTimer = null;
 
 function openHistory() {
   if (clearHistTimer) { clearTimeout(clearHistTimer); clearHistTimer = null; }
+  panelBody.onscroll = null;
   panelTitle.textContent = '計算歷史';
   panelTools.innerHTML = '';
   panelBody.innerHTML = '';
@@ -630,6 +631,29 @@ function openPicker(slotIndex) {
   const chips = document.createElement('div');
   chips.className = 'chips';
   let activeRegion = null; // null = 全部（依地區分段）；點地區跳轉、再點一次回全部
+  let skipScrollSpy = false;
+  function syncRegionChip(regionName) {
+    if (activeRegion === regionName) return;
+    activeRegion = regionName;
+    chips.querySelectorAll('.chip').forEach(function (element) {
+      element.classList.toggle('on', element.textContent === activeRegion);
+    });
+  }
+  function updateActiveRegionOnScroll() {
+    if (skipScrollSpy || search.value.trim()) return;
+    const titles = panelBody.querySelectorAll('[data-region]');
+    if (!titles.length) return;
+    let current = titles[0].dataset.region;
+    if (panelBody.scrollTop + panelBody.clientHeight >= panelBody.scrollHeight - 8) {
+      current = titles[titles.length - 1].dataset.region;
+    } else {
+      const topMark = panelBody.scrollTop + 24;
+      titles.forEach(function (el) {
+        if (el.offsetTop <= topMark) current = el.dataset.region;
+      });
+    }
+    syncRegionChip(current);
+  }
   REGIONS.forEach(function (regionName) {
     const chip = document.createElement('button');
     chip.type = 'button';
@@ -637,23 +661,24 @@ function openPicker(slotIndex) {
     chip.textContent = regionName;
     chip.onclick = function () {
       if (search.value) search.value = '';
-      activeRegion = (activeRegion === regionName) ? null : regionName;
-      chips.querySelectorAll('.chip').forEach(function (element) {
-        element.classList.toggle('on', element.textContent === activeRegion);
-      });
+      const next = (activeRegion === regionName) ? null : regionName;
+      syncRegionChip(next);
+      skipScrollSpy = true;
       draw();
       requestAnimationFrame(function () {
-        if (!activeRegion) {
+        if (!next) {
           panelBody.scrollTop = 0;
-          return;
+        } else {
+          const target = panelBody.querySelector('[data-region="' + next + '"]');
+          if (target) panelBody.scrollTop = target.offsetTop;
         }
-        const target = panelBody.querySelector('[data-region="' + activeRegion + '"]');
-        if (target) panelBody.scrollTop = target.offsetTop;
+        requestAnimationFrame(function () { skipScrollSpy = false; });
       });
     };
     chips.appendChild(chip);
   });
   panelTools.appendChild(chips);
+  panelBody.onscroll = updateActiveRegionOnScroll;
 
   function pickButton(code) {
     const info = currencyInfo(code);
@@ -731,9 +756,14 @@ function openPicker(slotIndex) {
     });
   }
 
-  search.addEventListener('input', draw);
+  search.addEventListener('input', function () {
+    if (search.value.trim()) syncRegionChip(null);
+    draw();
+  });
   draw();
   panel.classList.add('open');
+  panelBody.scrollTop = 0;
+  updateActiveRegionOnScroll();
 }
 
 /* ---------- 主畫面 ---------- */
