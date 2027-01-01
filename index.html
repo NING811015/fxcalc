@@ -50,8 +50,7 @@ body{
 .meta{flex:1 1 72px;min-width:72px;overflow:hidden}
 .code{font-size:12.5px;color:var(--muted);line-height:1.3}
 .name{display:block;font-size:14.5px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.amt{font-size:clamp(22px,6.4vw,29px);font-weight:600;color:var(--amt);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0;max-width:65%;overflow-x:auto;scrollbar-width:none;text-align:right}
-.amt::-webkit-scrollbar{display:none}
+.amt{font-size:clamp(22px,6.4vw,29px);font-weight:600;color:var(--amt);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0;max-width:65%;overflow:hidden;text-align:right}
 .row.sel .amt{font-size:clamp(24px,7vw,32px)}
 .amt.md{font-size:clamp(18px,5vw,23px)}
 .row.sel .amt.md{font-size:clamp(19px,5.4vw,25px)}
@@ -299,6 +298,7 @@ let state = { base: 'KRW', expr: '', slots: DEFAULT_SLOTS.slice(), history: [] }
 let ratesPer = Object.assign({}, FALLBACK_PER); // code -> 1 單位 = 多少 TWD
 let ratesDate = null;      // 匯率日期字串（YYYY-MM-DD）
 let ratesSource = 'fallback'; // 'live' | 'cache' | 'fallback'
+let ratesProvider = 'er-api'; // 'er-api' | 'currency-api'
 
 function loadState() {
   try {
@@ -332,35 +332,64 @@ function loadCachedRates() {
       ratesPer = cached.per;
       ratesDate = cached.date || null;
       ratesSource = 'cache';
+      ratesProvider = cached.provider || 'er-api';
     }
   } catch (e) { /* 用內建參考值 */ }
 }
 
+function applyFetchedRates(per, date, provider) {
+  per.TWD = 1;
+  ratesPer = per;
+  ratesDate = date;
+  ratesSource = 'live';
+  ratesProvider = provider;
+  try {
+    localStorage.setItem(RATES_KEY, JSON.stringify({ per: per, date: date, provider: provider }));
+  } catch (e) { /* 快取失敗不影響使用 */ }
+}
+
+async function fetchFromPrimary() {
+  const response = await fetch('https://open.er-api.com/v6/latest/TWD');
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  const data = await response.json();
+  if (data.result !== 'success' || !data.rates || !data.rates.TWD) {
+    throw new Error('unexpected response');
+  }
+  const per = {};
+  Object.keys(data.rates).forEach(function (code) {
+    const rate = data.rates[code]; // 1 TWD = rate 單位 code
+    if (rate > 0) per[code] = 1 / rate;
+  });
+  const date = new Date(data.time_last_update_unix * 1000).toISOString().slice(0, 10);
+  applyFetchedRates(per, date, 'er-api');
+}
+
+async function fetchFromBackup() {
+  const response = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/twd.min.json');
+  if (!response.ok) throw new Error('HTTP ' + response.status);
+  const data = await response.json();
+  if (!data || !data.twd || !data.date) throw new Error('unexpected backup response');
+  const per = Object.assign({}, ratesPer); // 保留既有快取中的冷門幣別
+  Object.keys(data.twd).forEach(function (rawCode) {
+    const code = rawCode.toUpperCase();
+    if (!REGION_OF[code] && !FALLBACK_PER[code]) return;
+    const rate = data.twd[rawCode];
+    if (rate > 0) per[code] = 1 / rate;
+  });
+  applyFetchedRates(per, String(data.date).slice(0, 10), 'currency-api');
+}
+
 async function fetchRates() {
   try {
-    const response = await fetch('https://open.er-api.com/v6/latest/TWD');
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    const data = await response.json();
-    if (data.result !== 'success' || !data.rates || !data.rates.TWD) {
-      throw new Error('unexpected response');
-    }
-    const per = {};
-    Object.keys(data.rates).forEach(function (code) {
-      const rate = data.rates[code]; // 1 TWD = rate 單位 code
-      if (rate > 0) per[code] = 1 / rate;
-    });
-    per.TWD = 1;
-    ratesPer = per;
-    ratesDate = new Date(data.time_last_update_unix * 1000).toISOString().slice(0, 10);
-    ratesSource = 'live';
-    try {
-      localStorage.setItem(RATES_KEY, JSON.stringify({ per: per, date: ratesDate }));
-    } catch (e) { /* 快取失敗不影響使用 */ }
-    render();
+    await fetchFromPrimary();
   } catch (e) {
-    /* 抓不到就用快取或內建參考值，畫面小字會標明 */
-    render();
+    try {
+      await fetchFromBackup();
+    } catch (backupErr) {
+      /* 兩來源皆抓不到就用快取或內建參考值，畫面小字會標明 */
+    }
   }
+  render();
 }
 
 function perOf(code) {
@@ -657,14 +686,19 @@ function openPicker(slotIndex) {
 
 /* ---------- 主畫面 ---------- */
 function rateMetaText() {
-  const sourceLink = '<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>';
+  const sourceLink = ratesProvider === 'currency-api'
+    ? '<a href="https://github.com/fawazahmed0/exchange-api" target="_blank" rel="noopener">Currency API</a>'
+    : '<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate-API</a>';
   if (ratesSource === 'fallback') return '參考匯率（未更新）';
   const dateText = ratesDate ? ratesDate.slice(5).replace('-', '/') : '';
   if (ratesSource === 'cache') return dateText + '（快取）· ' + sourceLink;
   return dateText + ' · ' + sourceLink;
 }
 
+let limitTimer = null;
+
 function render() {
+  if (limitTimer) { clearTimeout(limitTimer); limitTimer = null; }
   const basePer = perOf(state.base);
   const value = evalExpr(state.expr);
   const twd = value * basePer;
@@ -888,7 +922,15 @@ function press(key) {
     if (expr === '-') expr = '';
   } else if (key === '=') {
     const value = evalExpr(expr);
-    if (isFinite(value) && Math.abs(value) >= 1e15) return;
+    if (isFinite(value) && Math.abs(value) >= 1e15) {
+      if (limitTimer) clearTimeout(limitTimer);
+      ratioEl.textContent = '超過上限';
+      limitTimer = setTimeout(function () {
+        limitTimer = null;
+        render();
+      }, 1500);
+      return;
+    }
     if (isFinite(value) && value !== 0) {
       if (/[+\-−×÷]/.test(expr.slice(1))) {
         const now = new Date();

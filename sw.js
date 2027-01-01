@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'fx-calculator-shell-v7';
+const CACHE_NAME = 'fx-calculator-shell-v8';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -32,15 +32,42 @@ self.addEventListener('activate', function (event) {
 self.addEventListener('fetch', function (event) {
   const url = new URL(event.request.url);
 
-  /* 匯率 API：network-first，絕不回傳過期快取；離線時讓頁面自己用 localStorage 快取 */
-  if (url.hostname === 'open.er-api.com') {
+  /* 匯率 API（主來源與備援）：network-first，絕不回傳過期快取；離線時讓頁面自己用 localStorage 快取 */
+  if (url.hostname === 'open.er-api.com' || url.hostname === 'cdn.jsdelivr.net') {
     event.respondWith(fetch(event.request));
     return;
   }
 
   if (event.request.method !== 'GET') return;
 
-  /* App shell：cache-first，背景更新 */
+  /* index.html 與導航請求：network-first（3 秒逾時退回快取，背景仍更新快取） */
+  if (event.request.mode === 'navigate'
+      || (url.origin === self.location.origin
+          && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')))) {
+    event.respondWith(
+      (function () {
+        const network = fetch(event.request).then(function (response) {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(function (cache) {
+              cache.put(event.request, copy);
+            });
+          }
+          return response;
+        });
+        const timeout = new Promise(function (_, reject) {
+          setTimeout(function () { reject(new Error('timeout')); }, 3000);
+        });
+        return Promise.race([network, timeout]).catch(function () {
+          return caches.match(event.request, { ignoreSearch: true })
+            .then(function (cached) { return cached || caches.match('./index.html') || network; });
+        });
+      })()
+    );
+    return;
+  }
+
+  /* 圖示與 manifest：cache-first，背景更新 */
   event.respondWith(
     caches.match(event.request, { ignoreSearch: true }).then(function (cached) {
       const network = fetch(event.request).then(function (response) {

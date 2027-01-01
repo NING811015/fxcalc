@@ -17,9 +17,11 @@
 
 ```mermaid
 flowchart LR
-  API["ExchangeRate-API\n(open.er-api.com)"] -->|"Network-First"| Fetch["fetchRates()"]
-  Fetch -->|"成功：更新匯率與日期"| LS["localStorage\n(fx-calculator-rates-v1)"]
-  Fetch -->|"離線／失敗"| Cache["快取匯率或內建 FALLBACK_PER"]
+  API["主來源：ExchangeRate-API\n(open.er-api.com)"] -->|"成功"| Fetch["fetchRates()"]
+  API -->|"失敗切換備援"| Backup["備援：Currency API\n(cdn.jsdelivr.net)"]
+  Backup -->|"成功（保留冷門快取）"| Fetch
+  Fetch -->|"更新匯率與日期"| LS["localStorage\n(fx-calculator-rates-v1)"]
+  Backup -->|"皆離線／失敗"| Cache["快取匯率或內建 FALLBACK_PER"]
   LS --> UI["主畫面 5 列即時換算"]
   Cache --> UI
   User["使用者操作\n(點選／拖曳／滑動／鍵盤)"] --> State["localStorage\n(fx-calculator-state-v1)"]
@@ -35,5 +37,6 @@ flowchart LR
   - 匯率刷新：點按右上角匯率列手動刷新；頁面 `visibilitychange` 切回前景且 UTC 日期變更時自動重抓。
 
 ## PWA 快取策略（`sw.js`）
-- **匯率 API（`open.er-api.com`）**：`network-first`，不經 Service Worker 回傳過期快取；離線由前端退回 `localStorage` 快取或內建參考匯率。
-- **App Shell（靜態資源）**：`cache-first` 搭配背景更新（Stale-While-Revalidate），透過手動遞增 `CACHE_NAME` 觸發新版本快取清理。
+- **匯率 API（`open.er-api.com`、`cdn.jsdelivr.net`）**：`network-first`，不經 Service Worker 回傳過期快取；離線由前端退回 `localStorage` 快取或內建參考匯率。
+- **主頁（`index.html` 與導航請求）**：`network-first`（含 3 秒逾時保護），有網優先取新版並寫入快取，逾時或離線退回快取；推送更新後重開一次即生效。
+- **靜態資源（`manifest.webmanifest`、圖示）**：`cache-first` 搭配背景更新（Stale-While-Revalidate）。
