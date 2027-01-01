@@ -1,0 +1,38 @@
+{
+  "background_color": "#ffffff",
+  "description": "五種幣別同時換算的匯率計算機",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "192x192",
+      "src": "icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icon-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "zh-Hant",
+  "name": "匯率計算機",
+  "orientation": "portrait",
+  "scope": ".",
+  "short_name": "匯率",
+  "start_url": ".",
+  "theme_color": "#589bf6"
+}
