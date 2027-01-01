@@ -47,10 +47,11 @@ body{
 .row.blank{border:1.5px dashed var(--border);background:transparent;color:var(--muted);justify-content:center;font-size:17px}
 .row.dragging{border:1.5px solid var(--blue);background:var(--sel);box-shadow:0 8px 20px rgba(0,0,0,.16);z-index:3;transition:none;opacity:.97}
 .flag{font-size:33px;line-height:1;width:42px;flex:none;text-align:center}
-.meta{flex:1;min-width:0}
+.meta{flex:1 1 72px;min-width:72px}
 .code{font-size:12.5px;color:var(--muted);line-height:1.3}
 .name{font-size:16.5px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.amt{font-size:clamp(22px,6.4vw,29px);font-weight:600;color:var(--amt);font-variant-numeric:tabular-nums;white-space:nowrap}
+.amt{font-size:clamp(22px,6.4vw,29px);font-weight:600;color:var(--amt);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:0;max-width:65%;overflow-x:auto;scrollbar-width:none;text-align:right}
+.amt::-webkit-scrollbar{display:none}
 .row.sel .amt{font-size:clamp(24px,7vw,32px)}
 .sym{font-size:14px;margin-right:4px;font-weight:500}
 .pad{
@@ -413,7 +414,7 @@ function evalExpr(expr) {
 }
 
 function plain(number, decimals) {
-  if (!isFinite(number)) return '';
+  if (!isFinite(number) || Math.abs(number) >= 1e15) return '';
   let text = number.toFixed(decimals);
   if (parseFloat(text) === 0) return '0';
   if (text.includes('.')) text = text.replace(/0+$/, '').replace(/\.$/, '');
@@ -430,6 +431,7 @@ function switchBase(code) {
   state.base = code;
 }
 
+let copyTimer = null;
 async function copyResult(button) {
   const baseInfo = currencyInfo(state.base);
   const value = evalExpr(state.expr);
@@ -439,9 +441,12 @@ async function copyResult(button) {
     ? 'NT$' + fmt(twd, 0)
     : baseInfo.symbol + fmt(value, baseInfo.decimals) + ' ≈ NT$' + fmt(twd, 0);
   try { await navigator.clipboard.writeText(text); } catch (e) { /* 剪貼簿不可用時略過 */ }
-  const original = button.innerHTML;
+  if (copyTimer) clearTimeout(copyTimer);
   button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>';
-  setTimeout(function () { button.innerHTML = original; }, 1200);
+  copyTimer = setTimeout(function () {
+    button.innerHTML = ICONS['複製'];
+    copyTimer = null;
+  }, 1200);
 }
 
 /* ---------- 歷史面板 ---------- */
@@ -544,6 +549,7 @@ function openPicker(slotIndex) {
     chip.className = 'chip';
     chip.textContent = regionName;
     chip.onclick = function () {
+      if (search.value) search.value = '';
       activeRegion = (activeRegion === regionName) ? null : regionName;
       chips.querySelectorAll('.chip').forEach(function (element) {
         element.classList.toggle('on', element.textContent === activeRegion);
@@ -699,7 +705,8 @@ function render() {
     let dragTarget = index, lastDragTarget = index, rowHeight = 0, longTimer = null, suppressClick = false;
 
     button.addEventListener('pointerdown', function (event) {
-      if (settling) return;
+      if (!event.isPrimary || settling) return;
+      if (longTimer) { clearTimeout(longTimer); longTimer = null; }
       startX = event.clientX;
       startY = event.clientY;
       swiped = false;
@@ -872,8 +879,10 @@ function press(key) {
   let expr = state.expr;
   if (key === '⌫') {
     expr = expr.slice(0, -1);
+    if (expr === '-') expr = '';
   } else if (key === '=') {
     const value = evalExpr(expr);
+    if (isFinite(value) && Math.abs(value) >= 1e15) return;
     if (isFinite(value) && value !== 0) {
       if (/[+\-−×÷]/.test(expr.slice(1))) {
         const now = new Date();
@@ -917,10 +926,10 @@ function press(key) {
 /* ---------- 實體鍵盤 ---------- */
 document.addEventListener('keydown', function (event) {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === 'Escape') { panel.classList.remove('open'); return; }
   const target = event.target;
   if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA'
       || target.tagName === 'SELECT' || target.isContentEditable)) return;
-  if (event.key === 'Escape') { panel.classList.remove('open'); return; }
   if (panel.classList.contains('open')) return;
   const map = { '-': '−', '*': '×', '/': '÷', 'Enter': '=', '=': '=', 'Backspace': '⌫' };
   let key = map[event.key] || event.key;
