@@ -29,9 +29,11 @@ body{
   display:flex;flex-direction:column;
   padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));
 }
-.headRow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:2px 2px 8px;flex:none}
+.headRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 8px;flex:none}
 .appTitle{font-size:21px;font-weight:700;line-height:1.25;margin:0;flex:none;text-align:left}
-.rateRatio{cursor:pointer;font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.rateRatio{cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;user-select:none}
+.rateRatio:active{opacity:.55}
+.rateRatio svg{width:13px;height:13px;flex:none}
 .foot{display:flex;justify-content:center;align-items:center;padding:8px 2px 0;flex:none}
 .rate{font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:center}
 .rate a{color:var(--muted);text-decoration:none}
@@ -695,6 +697,8 @@ function rateMetaText() {
   return dateText + ' · ' + sourceLink;
 }
 
+const REFRESH_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>';
+
 let limitTimer = null;
 
 function render() {
@@ -703,11 +707,12 @@ function render() {
   const value = evalExpr(state.expr);
   const twd = value * basePer;
   if (state.base === 'TWD') {
-    ratioEl.textContent = '更新匯率';
+    ratioEl.innerHTML = '更新匯率' + REFRESH_ICON;
   } else {
-    ratioEl.textContent = basePer > 0
+    const ratioText = basePer > 0
       ? '1 ' + state.base + ' = ' + (basePer >= 1 ? basePer.toFixed(3) : basePer.toFixed(5)) + ' TWD'
       : '—';
+    ratioEl.innerHTML = ratioText + REFRESH_ICON;
   }
   rateEl.innerHTML = rateMetaText();
 
