@@ -58,6 +58,7 @@ body{
 .amt.md{font-size:clamp(18px,5vw,23px)}
 .amt.lg{font-size:clamp(15px,4.1vw,19px)}
 .sym{font-size:14px;margin-right:4px;font-weight:500}
+.dec{opacity:.6}
 .pad{
   display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);
   gap:5px;margin-top:10px;flex:none;height:min(37dvh,310px);
@@ -734,11 +735,15 @@ function render() {
           : '0')
         : (basePer > 0 && perOf(code) > 0 ? (twd === 0 ? '0' : fmt(twd / perOf(code), info.decimals)) : '—');
       const amtClass = shown.length >= 15 ? 'amt lg' : (shown.length >= 11 ? 'amt md' : 'amt');
+      const dotIdx = code !== state.base ? shown.indexOf('.') : -1;
+      const shownHtml = dotIdx >= 0
+        ? shown.slice(0, dotIdx) + '<span class="dec">' + shown.slice(dotIdx) + '</span>'
+        : shown;
       button.innerHTML =
         '<span class="flag">' + info.flag + '</span>' +
         '<span class="meta"><span class="code">' + code + '</span><br>' +
         '<span class="name">' + info.name + '</span></span>' +
-        '<span class="' + amtClass + '"><span class="sym">' + info.symbol + '</span>' + shown + '</span>';
+        '<span class="' + amtClass + '"><span class="sym">' + info.symbol + '</span>' + shownHtml + '</span>';
     }
 
     let startX = null, startY = null, swiped = false, dragging = false, settling = false;
