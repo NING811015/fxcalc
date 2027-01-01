@@ -662,15 +662,11 @@ function render() {
   const basePer = perOf(state.base);
   const value = evalExpr(state.expr);
   const twd = value * basePer;
-  const ratioCode = state.base !== 'TWD'
-    ? state.base
-    : state.slots.find(function (code) { return code && code !== 'TWD'; });
-  if (!ratioCode) {
-    ratioEl.textContent = '';
+  if (state.base === 'TWD') {
+    ratioEl.textContent = '更新匯率';
   } else {
-    const ratioPer = perOf(ratioCode);
-    ratioEl.textContent = ratioPer > 0
-      ? '1 ' + ratioCode + ' = ' + (ratioPer >= 1 ? ratioPer.toFixed(3) : ratioPer.toFixed(5)) + ' TWD'
+    ratioEl.textContent = basePer > 0
+      ? '1 ' + state.base + ' = ' + (basePer >= 1 ? basePer.toFixed(3) : basePer.toFixed(5)) + ' TWD'
       : '—';
   }
   rateEl.innerHTML = rateMetaText();
