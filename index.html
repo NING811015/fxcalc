@@ -734,7 +734,7 @@ function render() {
               return parts.join('.');
             })
           : '0')
-        : (basePer > 0 && perOf(code) > 0 ? fmt(twd / perOf(code), info.decimals) : '—');
+        : (basePer > 0 && perOf(code) > 0 ? (twd === 0 ? '0' : fmt(twd / perOf(code), info.decimals)) : '—');
       const amtClass = shown.length >= 15 ? 'amt lg' : (shown.length >= 11 ? 'amt md' : 'amt');
       const shownHtml = shown
         .replace(/,/g, '<span class="sep">,</span>')
