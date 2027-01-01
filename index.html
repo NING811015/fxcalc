@@ -34,6 +34,7 @@ body{
 .rateRatio{cursor:pointer;display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right;user-select:none}
 .rateRatio:active{opacity:.55}
 .rateRatio svg{width:13px;height:13px;flex:none}
+.rateRatio .ratioNum{color:var(--amt);font-weight:600}
 .foot{display:flex;justify-content:center;align-items:center;padding:8px 2px 0;flex:none}
 .rate{font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:center}
 .rate a{color:var(--muted);text-decoration:none}
@@ -60,7 +61,7 @@ body{
 .row.sel .amt.lg{font-size:clamp(16px,4.4vw,20px)}
 .sym{font-size:14px;margin-right:4px;font-weight:500}
 .sep{font-size:0.72em;margin:0 0.5px;opacity:.75}
-.dot{font-size:0.72em;margin:0 0.5px}
+.dot{font-size:0.72em;margin:0 0.5px;opacity:.75}
 .pad{
   display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);
   gap:5px;margin-top:10px;flex:none;height:min(37dvh,310px);
@@ -707,10 +708,11 @@ function render() {
   const value = evalExpr(state.expr);
   const twd = value * basePer;
   if (state.base === 'TWD') {
-    ratioEl.innerHTML = '更新匯率' + REFRESH_ICON;
+    ratioEl.innerHTML = REFRESH_ICON + '更新匯率';
   } else {
+    const rateNum = basePer >= 1 ? basePer.toFixed(3) : basePer.toFixed(5);
     const ratioText = basePer > 0
-      ? '1 ' + state.base + ' = ' + (basePer >= 1 ? basePer.toFixed(3) : basePer.toFixed(5)) + ' TWD'
+      ? '<span class="ratioNum">1</span> ' + state.base + ' = <span class="ratioNum">' + rateNum + '</span> TWD'
       : '—';
     ratioEl.innerHTML = ratioText + REFRESH_ICON;
   }
