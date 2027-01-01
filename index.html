@@ -18,7 +18,7 @@ body{
   --bg:#fcfdfe;--row:#f2f3f5;--pick-bg:#f7f8fa;--sel:#ffffff;--text:#22262a;--muted:#8a9199;
   --blue:#3f7fb3;--soft:#d9eaf6;--border:#e2e7ec;--amt:#356a96;--key:#ffffff;
   background:var(--bg);color:var(--text);
-  font-family:-apple-system,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  font-family:system-ui,-apple-system,Roboto,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;
 }
 @media (prefers-color-scheme:dark){
   body{--bg:#171b1f;--row:#23282e;--pick-bg:#1e2328;--sel:#1d2329;--text:#f0f3f5;--muted:#9aa5ae;
@@ -60,7 +60,6 @@ body{
 .amt.lg{font-size:clamp(15px,4.1vw,19px)}
 .row.sel .amt.lg{font-size:clamp(16px,4.4vw,20px)}
 .sym{font-size:14px;margin-right:4px;font-weight:500}
-.sep{font-size:0.72em;margin:0 0.5px;opacity:.6}
 .pad{
   display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,1fr);
   gap:5px;margin-top:10px;flex:none;height:min(37dvh,310px);
@@ -737,12 +736,11 @@ function render() {
           : '0')
         : (basePer > 0 && perOf(code) > 0 ? (twd === 0 ? '0' : fmt(twd / perOf(code), info.decimals)) : '—');
       const amtClass = shown.length >= 15 ? 'amt lg' : (shown.length >= 11 ? 'amt md' : 'amt');
-      const shownHtml = shown.replace(/,/g, '<span class="sep">,</span>');
       button.innerHTML =
         '<span class="flag">' + info.flag + '</span>' +
         '<span class="meta"><span class="code">' + code + '</span><br>' +
         '<span class="name">' + info.name + '</span></span>' +
-        '<span class="' + amtClass + '"><span class="sym">' + info.symbol + '</span>' + shownHtml + '</span>';
+        '<span class="' + amtClass + '"><span class="sym">' + info.symbol + '</span>' + shown + '</span>';
     }
 
     let startX = null, startY = null, swiped = false, dragging = false, settling = false;
