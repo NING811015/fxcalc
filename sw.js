@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'fx-calculator-shell-v10';
+const CACHE_NAME = 'fx-calculator-shell-v11';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -12,7 +12,14 @@ const SHELL_FILES = [
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(function (cache) { return cache.addAll(SHELL_FILES); })
+      .then(function (cache) {
+        /* 主頁必抓成功，避免離線缺主頁；其餘單檔失敗跳過 */
+        return Promise.all(SHELL_FILES.map(function (file) {
+          return file === './index.html'
+            ? cache.add(file)
+            : cache.add(file).catch(function () { /* 跳過失敗的單檔 */ });
+        }));
+      })
       .then(function () { return self.skipWaiting(); })
   );
 });
@@ -40,29 +47,27 @@ self.addEventListener('fetch', function (event) {
 
   if (event.request.method !== 'GET') return;
 
-  /* index.html 與導航請求：network-first（3 秒逾時退回快取，背景仍更新快取） */
+  /* index.html 與導航請求：快取優先、背景更新（點開秒進，新版下次開啟生效；無快取才等網路） */
   if (event.request.mode === 'navigate'
       || (url.origin === self.location.origin
           && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')))) {
     event.respondWith(
-      (function () {
+      caches.match('./index.html', { ignoreSearch: true }).then(function (cached) {
         const network = fetch(event.request).then(function (response) {
           if (response.ok) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then(function (cache) {
-              cache.put(event.request, copy);
+              cache.put('./index.html', copy);
             });
           }
           return response;
         });
-        const timeout = new Promise(function (_, reject) {
-          setTimeout(function () { reject(new Error('timeout')); }, 3000);
-        });
-        return Promise.race([network, timeout]).catch(function () {
-          return caches.match(event.request, { ignoreSearch: true })
-            .then(function (cached) { return cached || caches.match('./index.html') || network; });
-        });
-      })()
+        if (cached) {
+          network.catch(function () { /* 背景更新失敗不影響本次開啟 */ });
+          return cached;
+        }
+        return network;
+      })
     );
     return;
   }

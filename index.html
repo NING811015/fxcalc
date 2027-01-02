@@ -38,6 +38,8 @@ body{
 .foot{display:flex;justify-content:center;align-items:center;padding:8px 2px 0;flex:none}
 .rate{font-size:12.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;text-align:center}
 .rate a{color:var(--muted);text-decoration:none}
+.rate.stale{color:#c2571b;font-weight:600}
+.rate.stale a{color:#c2571b}
 .rows{display:flex;flex-direction:column;gap:7px;flex:1;min-height:0}
 .row{
   display:flex;align-items:center;gap:11px;width:100%;flex:1;min-height:0;text-align:left;
@@ -321,6 +323,7 @@ function loadState() {
       state.base = saved.base;
       if (!state.slots.includes(state.base)) state.base = state.slots.find(Boolean);
       if (Array.isArray(saved.history)) state.history = saved.history.slice(0, 20);
+      if (typeof saved.expr === 'string' && /^[0-9.+\-−×÷%]*$/.test(saved.expr) && saved.expr.length <= 40) state.expr = saved.expr;
     }
   } catch (e) { /* 用預設值 */ }
 }
@@ -328,7 +331,7 @@ function loadState() {
 function saveState() {
   try {
     localStorage.setItem(STATE_KEY, JSON.stringify({
-      base: state.base, slots: state.slots, history: state.history
+      base: state.base, slots: state.slots, history: state.history, expr: state.expr
     }));
   } catch (e) { /* 儲存失敗不影響使用 */ }
 }
@@ -356,10 +359,19 @@ function applyFetchedRates(per, date, provider) {
   } catch (e) { /* 快取失敗不影響使用 */ }
 }
 
+async function fetchJsonWithTimeout(url) {
+  /* 逾時涵蓋到內容讀完，不只表頭 */
+  const controller = new AbortController();
+  const timer = setTimeout(function () { controller.abort(); }, 5000);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return await response.json();
+  } finally { clearTimeout(timer); }
+}
+
 async function fetchFromPrimary() {
-  const response = await fetch('https://open.er-api.com/v6/latest/TWD');
-  if (!response.ok) throw new Error('HTTP ' + response.status);
-  const data = await response.json();
+  const data = await fetchJsonWithTimeout('https://open.er-api.com/v6/latest/TWD');
   if (data.result !== 'success' || !data.rates || !data.rates.TWD) {
     throw new Error('unexpected response');
   }
@@ -373,9 +385,7 @@ async function fetchFromPrimary() {
 }
 
 async function fetchFromBackup() {
-  const response = await fetch('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/twd.min.json');
-  if (!response.ok) throw new Error('HTTP ' + response.status);
-  const data = await response.json();
+  const data = await fetchJsonWithTimeout('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/twd.min.json');
   if (!data || !data.twd || !data.date) throw new Error('unexpected backup response');
   const per = Object.assign({}, ratesPer); // 保留既有快取中的冷門幣別
   Object.keys(data.twd).forEach(function (rawCode) {
@@ -483,9 +493,12 @@ async function copyResult(button) {
   const text = state.base === 'TWD'
     ? 'NT$' + fmt(twd, 0)
     : baseInfo.symbol + fmt(value, baseInfo.decimals) + ' ≈ NT$' + fmt(twd, 0);
-  try { await navigator.clipboard.writeText(text); } catch (e) { /* 剪貼簿不可用時略過 */ }
+  let copied = true;
+  try { await navigator.clipboard.writeText(text); } catch (e) { copied = false; }
   if (copyTimer) clearTimeout(copyTimer);
-  button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>';
+  button.innerHTML = copied
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>';
   copyTimer = setTimeout(function () {
     button.innerHTML = ICONS['複製'];
     copyTimer = null;
@@ -773,6 +786,10 @@ function rateMetaText() {
     : '<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">ExchangeRate</a>';
   if (ratesSource === 'fallback') return '參考匯率（未更新）';
   const dateText = ratesDate ? ratesDate.slice(5).replace('-', '/') : '';
+  const ageDays = ratesDate
+    ? Math.floor((Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(ratesDate)) / 86400000)
+    : 0;
+  if (ageDays > 2) return dateText + ' 匯率已過期 ' + ageDays + ' 天 · ' + sourceLink;
   if (ratesSource === 'cache') return dateText + ' 快取 · ' + sourceLink;
   return dateText + ' 更新 · ' + sourceLink;
 }
@@ -796,6 +813,8 @@ function render() {
     ratioEl.innerHTML = ratioText + REFRESH_ICON;
   }
   rateEl.innerHTML = rateMetaText();
+  rateEl.classList.toggle('stale', !!ratesDate && ratesSource !== 'fallback'
+    && Math.floor((Date.parse(new Date().toISOString().slice(0, 10)) - Date.parse(ratesDate)) / 86400000) > 2);
 
   rowsEl.innerHTML = '';
   state.slots.forEach(function (code, index) {
@@ -938,6 +957,7 @@ function render() {
         render();
       } else if (state.expr) {
         state.expr = '';
+        saveState();
         render();
       }
     };
@@ -975,6 +995,7 @@ KEYS.forEach(function (key) {
         longFired = true;
         if (key === '⌫') {
           state.expr = '';
+          saveState();
           render();
         } else {
           press('00');
@@ -1036,9 +1057,18 @@ function press(key) {
       expr = '';
     }
   } else if (key === '%') {
-    expr = expr.replace(/(\d+\.?\d*)$/, function (match) {
-      return plain(parseFloat(match) / 100, 6);
-    });
+    const pctMatch = expr.match(/^(.*?)([+\-−])(\d+\.?\d*)$/);
+    if (pctMatch && pctMatch[1] && !/[+\-−×÷]$/.test(pctMatch[1])) {
+      const baseValue = evalExpr(pctMatch[1]);
+      const pct = parseFloat(pctMatch[3]);
+      if (isFinite(baseValue)) {
+        expr = plain(baseValue * (1 + (pctMatch[2] === '+' ? pct : -pct) / 100), 6);
+      }
+    } else {
+      expr = expr.replace(/(\d+\.?\d*)$/, function (match) {
+        return plain(parseFloat(match) / 100, 6);
+      });
+    }
   } else if (['+', '−', '×', '÷'].includes(key)) {
     if (!expr || expr === '-') return;
     expr = /[+\-−×÷]$/.test(expr) ? expr.slice(0, -1) + key : expr + key;
@@ -1055,6 +1085,7 @@ function press(key) {
     else expr += key;
   }
   state.expr = expr;
+  saveState();
   render();
 }
 
