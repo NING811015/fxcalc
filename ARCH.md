@@ -34,9 +34,10 @@ flowchart LR
 - **互動操作**：
   - 幣別列：點選切換基準／清空、左右滑開啟幣別選擇面板、長按拖曳調整順序。
   - 鍵盤：`initPad()` 啟動時建立一次（支援 `⌫` 長按清空、`0` 長按輸入 `00`），並監聽全域實體鍵盤事件。
-  - 匯率刷新：點按右上角匯率列手動刷新；頁面 `visibilitychange` 切回前景且 UTC 日期變更時自動重抓。
+  - 匯率刷新：`fetchJsonWithTimeout()` 設 5 秒逾時（含回應讀取）；點按右上角匯率列手動刷新；頁面 `visibilitychange` 切回前景且 UTC 日期變更時自動重抓；超過 2 天顯示過期警示。
 
 ## PWA 快取策略（`sw.js`）
+- **安裝策略**：逐檔快取，`./index.html` 必抓成功才裝入新版並取代舊快取；其餘靜態檔單檔失敗則跳過。
 - **匯率 API（`open.er-api.com`、`cdn.jsdelivr.net`）**：`network-first`，不經 Service Worker 回傳過期快取；離線由前端退回 `localStorage` 快取或內建參考匯率。
-- **主頁（`index.html` 與導航請求）**：`network-first`（含 3 秒逾時保護），有網優先取新版並寫入快取，逾時或離線退回快取；推送更新後重開一次即生效。
+- **主頁（`index.html` 與導航請求）**：`cache-first` 搭配背景更新（Stale-While-Revalidate），統一讀寫 `./index.html` 快取鍵，點開秒進；無快取才等網路，推送更新後下次開啟生效。
 - **靜態資源（`manifest.webmanifest`、圖示）**：`cache-first` 搭配背景更新（Stale-While-Revalidate）。
