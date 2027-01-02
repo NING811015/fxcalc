@@ -323,7 +323,7 @@ function loadState() {
       state.base = saved.base;
       if (!state.slots.includes(state.base)) state.base = state.slots.find(Boolean);
       if (Array.isArray(saved.history)) state.history = saved.history.slice(0, 20);
-      if (typeof saved.expr === 'string' && /^[0-9.+\-−×÷%]*$/.test(saved.expr) && saved.expr.length <= 40) state.expr = saved.expr;
+      if (typeof saved.expr === 'string' && /^[0-9.+\-−×÷]*$/.test(saved.expr) && saved.expr.length <= 40) state.expr = saved.expr;
     }
   } catch (e) { /* 用預設值 */ }
 }
@@ -1072,14 +1072,15 @@ function press(key) {
       return;
     }
     if (isFinite(value) && value !== 0) {
-      if (/[+\-−×÷]/.test(expr.slice(1))) {
+      const trimmed = expr.replace(/[+\-−×÷]$/, '');
+      if (/[+\-−×÷]/.test(trimmed.slice(1))) {
         const now = new Date();
         const time = String(now.getMonth() + 1).padStart(2, '0') + '/'
           + String(now.getDate()).padStart(2, '0') + ' '
           + String(now.getHours()).padStart(2, '0') + ':'
           + String(now.getMinutes()).padStart(2, '0');
         state.history = [{
-          expr: expr, base: state.base, result: value,
+          expr: trimmed, base: state.base, result: value,
           twd: value * perOf(state.base), time: time
         }].concat(state.history).slice(0, 20);
         saveState();
@@ -1109,7 +1110,7 @@ function press(key) {
     if (segment.includes('.')) return;
     expr += segment === '' ? '0.' : '.';
   } else {
-    if (expr.replace(/[+\-−×÷.]/g, '').length >= 15) return;
+    if (expr.replace(/[+\-−×÷.]/g, '').length + key.length > 15) return;
     const segment = expr.split(/[+\-−×÷]/).pop();
     if (segment === '0' && key !== '00') expr = expr.slice(0, -1) + key;
     else if (segment === '0' && key === '00') return;
