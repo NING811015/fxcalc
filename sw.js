@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'fx-calculator-shell-v13';
+const CACHE_NAME = 'fx-calculator-shell-v15';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -47,10 +47,11 @@ self.addEventListener('fetch', function (event) {
 
   if (event.request.method !== 'GET') return;
 
-  /* index.html 與導航請求：快取優先、背景更新（點開秒進，新版下次開啟生效；無快取才等網路） */
-  if (event.request.mode === 'navigate'
-      || (url.origin === self.location.origin
-          && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')))) {
+  /* index.html 與導航請求：快取優先、背景更新（排除 guide.html，避免誤導回主頁） */
+  if (url.origin === self.location.origin
+      && !url.pathname.endsWith('/guide.html')
+      && (event.request.mode === 'navigate'
+          || url.pathname.endsWith('/') || url.pathname.endsWith('/index.html'))) {
     event.respondWith(
       caches.match('./index.html', { ignoreSearch: true }).then(function (cached) {
         const network = fetch(event.request).then(function (response) {

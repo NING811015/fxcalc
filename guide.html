@@ -308,6 +308,18 @@
     border-radius: 3px;
   }
 
+  @media (max-width: 440px) {
+    .sheet { padding: 24px 12px 36px; gap: 22px; }
+    .hero { padding: 18px 14px 16px; }
+    .hero h1 { font-size: 22px; }
+    .card { padding: 22px 14px 18px; }
+    .card.tilt-l, .card.tilt-r, .hero { transform: none; }
+    .legend { font-size: 13.5px; }
+    .legend li { font-size: 13.5px; }
+    .legend.compact { flex-wrap: wrap; row-gap: 6px; white-space: normal !important; }
+    .crop-stack { gap: 22px; }
+  }
+
   @media print {
     body { background: var(--paper); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .sheet { padding: 16px; gap: 20px; }
