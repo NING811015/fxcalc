@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>匯率計算機 · 使用說明</title>
+<style>
+  * { box-sizing: border-box; }
+  :root {
+    --paper: #faf6ee;
+    --card: #fffdf9;
+    --ink: #2f2c28;
+    --muted: #6f6a61;
+    --line: #e6dfd2;
+    --blue: #4a7fa8;
+    --accent: #c86d51;
+    --hi-yellow: #f9ecaa;
+    --hi-blue: #d9ebf8;
+    --hi-peach: #fae0d0;
+    --tape-blue: rgba(154, 198, 228, 0.36);
+    --tape-beige: rgba(226, 206, 170, 0.44);
+    --tape-peach: rgba(238, 186, 158, 0.36);
+    --shadow: 0 8px 24px rgba(72, 58, 38, 0.07), 0 1px 3px rgba(72, 58, 38, 0.04);
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background-color: var(--paper);
+    background-image: radial-gradient(rgba(150, 138, 118, 0.22) 1px, transparent 1px);
+    background-size: 20px 20px;
+    color: var(--ink);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .sheet {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 40px 24px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+  }
+
+  /* 標題 */
+  .hero {
+    position: relative;
+    text-align: center;
+    padding: 24px 20px 20px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: var(--shadow);
+    transform: rotate(-0.5deg);
+  }
+  .hero h1 {
+    margin: 0;
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    line-height: 1.25;
+  }
+  .hero .hl {
+    display: inline-block;
+    padding: 0 10px;
+    background: linear-gradient(transparent 58%, var(--hi-yellow) 58%, var(--hi-yellow) 94%, transparent 94%);
+  }
+
+  /* 和紙膠帶（柔和低彩度、自然交錯） */
+  .tape {
+    position: absolute;
+    height: 17px;
+    width: 74px;
+    border-radius: 2px;
+    z-index: 4;
+    pointer-events: none;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+  .tape.blue {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--tape-blue),
+      var(--tape-blue) 6px,
+      rgba(255, 255, 255, 0.22) 6px,
+      rgba(255, 255, 255, 0.22) 10px
+    );
+  }
+  .tape.beige {
+    background: repeating-linear-gradient(
+      45deg,
+      var(--tape-beige),
+      var(--tape-beige) 7px,
+      rgba(255, 255, 255, 0.24) 7px,
+      rgba(255, 255, 255, 0.24) 12px
+    );
+  }
+  .tape.peach {
+    background: repeating-linear-gradient(
+      -45deg,
+      var(--tape-peach),
+      var(--tape-peach) 6px,
+      rgba(255, 255, 255, 0.22) 6px,
+      rgba(255, 255, 255, 0.22) 10px
+    );
+  }
+  .tape.top-center { top: -9px; left: 50%; transform: translateX(-50%) rotate(-1.8deg); }
+  .tape.top-left   { top: -8px; left: 20px; transform: rotate(-7deg); width: 66px; }
+  .tape.top-right  { top: -8px; right: 22px; transform: rotate(6deg); width: 66px; }
+  .tape.mid-right  { top: -9px; right: 32px; transform: rotate(3.5deg); width: 70px; }
+
+  /* 卡片 */
+  .card {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 28px 24px 24px;
+    box-shadow: var(--shadow);
+  }
+  .card.tilt-l { transform: rotate(-0.6deg); }
+  .card.tilt-r { transform: rotate(0.6deg); }
+
+  /* 截圖＋標註 SVG 同容器 */
+  .shot-frame {
+    position: relative;
+    width: 100%;
+    max-width: 296px;
+    margin: 0 auto;
+    border: 1px solid #e2ddd3;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #fcfdfe;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.045);
+  }
+  .shot-frame.crop-row {
+    max-width: 396px;
+    border-radius: 12px;
+  }
+  .shot-frame.crop-keys {
+    max-width: 220px;
+    border-radius: 12px;
+  }
+  .shot-frame img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .shot-frame svg.overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  .crop-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  /* 圖 2 雙裁切塊（平衡視覺重量與呼吸感） */
+  .crop-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+  .crop-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  /* 細線 SVG 共用 */
+  .anno-line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .anno-ring {
+    fill: rgba(255, 255, 255, 0.02);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  .c-accent { stroke: var(--accent); }
+  .c-blue   { stroke: var(--blue); }
+  .f-accent { fill: var(--accent); }
+  .f-blue   { fill: var(--blue); }
+
+  /* 極簡圖例清單（IKEA 說明書感＋留白） */
+  .legend {
+    list-style: none;
+    margin: 20px auto 0;
+    padding: 0;
+    width: 100%;
+    max-width: 296px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .legend.compact {
+    margin-top: 0;
+    width: 100%;
+    max-width: 396px;
+    align-items: flex-start;
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .dot {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .dot.blue { background: var(--blue); }
+  .note-mark {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .mark {
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: linear-gradient(transparent 56%, var(--hi-yellow) 56%, var(--hi-yellow) 95%, transparent 95%);
+  }
+  .mark.blue {
+    background: linear-gradient(transparent 56%, var(--hi-blue) 56%, var(--hi-blue) 95%, transparent 95%);
+  }
+  .mark.peach {
+    background: linear-gradient(transparent 56%, var(--hi-peach) 56%, var(--hi-peach) 95%, transparent 95%);
+  }
+  .kbd {
+    display: inline-block;
+    padding: 0 5px;
+    border: 1px solid #cfc8ba;
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: #fff;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 底部便利貼 */
+  .sticky {
+    position: relative;
+    background: #fdf5c9;
+    border: 1px solid #ece0a0;
+    border-radius: 4px 4px 14px 4px;
+    padding: 24px 24px 20px;
+    box-shadow: var(--shadow);
+    transform: rotate(-0.7deg);
+  }
+  .sticky ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .sticky li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+  }
+  .sticky li::before {
+    content: "•";
+    color: var(--accent);
+    font-weight: 900;
+    flex: none;
+  }
+  .sticky code {
+    font-family: inherit;
+    font-weight: 700;
+    background: rgba(255, 255, 255, 0.72);
+    padding: 0 5px;
+    border-radius: 3px;
+  }
+
+  @media print {
+    body { background: var(--paper); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet { padding: 16px; gap: 20px; }
+    .card, .sticky, .hero { break-inside: avoid; box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+
+  <!-- 標題 -->
+  <header class="hero">
+    <span class="tape blue top-center" aria-hidden="true"></span>
+    <h1><span class="hl">匯率計算機</span></h1>
+  </header>
+
+  <!-- 圖 1：TWD 88,888 全圖 -->
+  <section class="card tilt-l" aria-label="基本操作">
+    <span class="tape beige top-left" aria-hidden="true"></span>
+    <span class="tape blue top-right" aria-hidden="true"></span>
+
+    <div class="shot-frame">
+      <img src="assets/guide/main-twd.jpg" alt="匯率計算機主畫面，顯示台幣 88,888 與多國即時換算" width="1028" height="2000">
+      <svg class="overlay" viewBox="0 0 1028 2000" aria-hidden="true">
+        <!-- ① 右上 ↻ 更新匯率：一般操作（藍） -->
+        <circle class="anno-ring c-blue" cx="812" cy="76" r="34"/>
+        <line class="anno-line c-blue" x1="778" y1="76" x2="730" y2="76"/>
+        <circle class="f-blue" cx="704" cy="76" r="24" stroke="#fff" stroke-width="5"/>
+        <text x="704" y="86" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">1</text>
+
+        <!-- ② 藍框列：沿用原藍框，僅用短引線輕點右上空白處 -->
+        <line class="anno-line c-blue" x1="470" y1="226" x2="404" y2="226"/>
+        <circle class="f-blue" cx="476" cy="226" r="6"/>
+        <circle class="f-blue" cx="378" cy="226" r="24" stroke="#fff" stroke-width="5"/>
+        <text x="378" y="236" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">2</text>
+
+        <!-- ③ 長按 0：細線圓圈輕圈數字 0，徽章置於同鍵左側空白 -->
+        <circle class="anno-ring c-accent" cx="398" cy="1798" r="48"/>
+        <line class="anno-line c-accent" x1="350" y1="1798" x2="336" y2="1798"/>
+        <circle class="f-accent" cx="312" cy="1798" r="24" stroke="#fff" stroke-width="5"/>
+        <text x="312" y="1808" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">3</text>
+
+        <!-- ④ 長按 ⌫：細線圓圈輕圈退格圖示，徽章置於同鍵右側空白 -->
+        <circle class="anno-ring c-accent" cx="630" cy="1798" r="48"/>
+        <line class="anno-line c-accent" x1="678" y1="1798" x2="692" y2="1798"/>
+        <circle class="f-accent" cx="716" cy="1798" r="24" stroke="#fff" stroke-width="5"/>
+        <text x="716" y="1808" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">4</text>
+      </svg>
+    </div>
+
+    <ul class="legend">
+      <li><span class="dot blue">1</span><span>點一下更新匯率</span></li>
+      <li><span class="dot blue">2</span><span>點一下這欄輸入，再點一次清空金額</span></li>
+      <li><span class="dot">3</span><span>長按 <span class="kbd">0</span> 輸入 <span class="mark">00</span></span></li>
+      <li><span class="dot">4</span><span>長按 <span class="kbd">⌫</span> 清空全部</span></li>
+      <li><span class="note-mark" aria-hidden="true">✦</span><span>含稅／打折：100+10% ｜ 100−20%</span></li>
+      <li><span class="note-mark" aria-hidden="true">✦</span><span>沒網路時會使用前次同步匯率</span></li>
+    </ul>
+  </section>
+
+  <!-- 圖 2：USD 0 局部裁切（只裁 2 塊：幣別列 + 鍵盤工具鍵） -->
+  <section class="card tilt-r" aria-label="手勢與工具鍵">
+    <span class="tape peach mid-right" aria-hidden="true"></span>
+
+    <div class="crop-stack">
+      <!-- 裁切塊 A：單一幣別列 -->
+      <div class="crop-block">
+        <div class="shot-frame crop-row">
+          <svg class="crop-svg" viewBox="18 318 992 222" role="img" aria-label="美元幣別列局部截圖">
+            <image href="assets/guide/main-usd.jpg" width="1028" height="2000"/>
+            <!-- 左右滑動徽章（與下方圖例完全相同） -->
+            <circle class="f-blue" cx="566" cy="429" r="36" stroke="#fff" stroke-width="6"/>
+            <text x="566" y="444" text-anchor="middle" fill="#fff" font-size="40" font-weight="700" font-family="system-ui, sans-serif">↔</text>
+            <!-- 長按上下排序徽章（與下方圖例完全相同） -->
+            <circle class="f-accent" cx="688" cy="429" r="36" stroke="#fff" stroke-width="6"/>
+            <text x="688" y="444" text-anchor="middle" fill="#fff" font-size="40" font-weight="700" font-family="system-ui, sans-serif">↕</text>
+          </svg>
+        </div>
+        <ul class="legend compact" style="flex-direction:row;justify-content:center;align-items:center;gap:10px;white-space:nowrap">
+          <li style="gap:5px"><span class="dot blue" style="font-size:10px;letter-spacing:-1px">↔</span><span>左右滑動換幣別</span></li>
+          <li aria-hidden="true" style="color:var(--muted);font-weight:400">｜</li>
+          <li style="gap:5px"><span class="dot" style="font-size:11px">↕</span><span>長按上下拖曳排序</span></li>
+        </ul>
+      </div>
+
+      <!-- 裁切塊 B：鍵盤左上工具鍵（精準裁切，不露旁鍵） -->
+      <div class="crop-block">
+        <div class="shot-frame crop-keys">
+          <svg class="crop-svg" viewBox="30 1143 482 148" role="img" aria-label="鍵盤左上歷史與複製按鈕局部截圖">
+            <image href="assets/guide/main-usd.jpg" width="1028" height="2000"/>
+          </svg>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:220px;text-align:center;font-size:13.5px;font-weight:600;color:var(--ink)">
+          <span>計算歷史</span>
+          <span>複製換算結果</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 圖 3：切換幣別 -->
+  <section class="card tilt-l" aria-label="切換幣別">
+    <span class="tape blue top-left" aria-hidden="true"></span>
+
+    <div class="shot-frame">
+      <svg class="crop-svg" viewBox="0 0 1028 730" role="img" aria-label="切換幣別面板截圖">
+        <image href="assets/guide/picker.jpg" width="1028" height="2000"/>
+        <!-- ① 搜尋欄：一般操作（藍） -->
+        <line class="anno-line c-blue" x1="654" y1="234" x2="722" y2="234"/>
+        <circle class="f-blue" cx="648" cy="234" r="6"/>
+        <circle class="f-blue" cx="748" cy="234" r="24" stroke="#fff" stroke-width="5"/>
+        <text x="748" y="244" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">1</text>
+
+        <!-- ② 留空：留白移除（橘） -->
+        <line class="anno-line c-accent" x1="798" y1="164" x2="824" y2="180"/>
+        <circle class="f-accent" cx="776" cy="150" r="24" stroke="#fff" stroke-width="5"/>
+        <text x="776" y="160" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">2</text>
+
+        <!-- ③ 地區標籤：一般操作（藍） -->
+        <circle class="f-blue" cx="932" cy="422" r="6"/>
+        <line class="anno-line c-blue" x1="932" y1="428" x2="932" y2="452"/>
+        <circle class="f-blue" cx="932" cy="476" r="24" stroke="#fff" stroke-width="5"/>
+        <text x="932" y="486" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">3</text>
+      </svg>
+    </div>
+
+    <ul class="legend">
+      <li><span class="dot blue">1</span><span>可打國家、幣別或代碼搜尋</span></li>
+      <li><span class="dot">2</span><span>這列留白不設置幣別</span></li>
+      <li><span class="dot blue">3</span><span>點地區快速篩選幣別</span></li>
+    </ul>
+  </section>
+
+  <!-- 圖 4：計算歷史 -->
+  <section class="card tilt-r" aria-label="計算歷史">
+    <span class="tape beige top-right" aria-hidden="true"></span>
+
+    <div class="shot-frame">
+      <svg class="crop-svg" viewBox="0 0 1028 920" role="img" aria-label="計算歷史面板截圖">
+        <image href="assets/guide/history.jpg" width="1028" height="2000"/>
+        <!-- ① 紀錄列：短引線輕點第一筆中央偏左留白 -->
+        <line class="anno-line c-blue" x1="518" y1="258" x2="454" y2="258"/>
+        <circle class="f-blue" cx="524" cy="258" r="6"/>
+        <circle class="f-blue" cx="428" cy="258" r="24" stroke="#fff" stroke-width="5"/>
+        <text x="428" y="268" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">1</text>
+
+        <!-- ② 垃圾桶：細線圓圈圈住圖示＋小徽章在右下方 -->
+        <circle class="anno-ring c-accent" cx="918" cy="260" r="46"/>
+        <line class="anno-line c-accent" x1="918" y1="306" x2="918" y2="332"/>
+        <circle class="f-accent" cx="918" cy="356" r="24" stroke="#fff" stroke-width="5"/>
+        <text x="918" y="366" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">2</text>
+
+        <!-- ③ 清除全部歷史：短引線輕指右側空白 -->
+        <line class="anno-line c-accent" x1="774" y1="806" x2="700" y2="806"/>
+        <circle class="f-accent" cx="694" cy="806" r="6"/>
+        <circle class="f-accent" cx="800" cy="806" r="24" stroke="#fff" stroke-width="5"/>
+        <text x="800" y="816" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">3</text>
+      </svg>
+    </div>
+
+    <ul class="legend">
+      <li><span class="dot blue">1</span><span>點一下算式還原到計算機</span></li>
+      <li><span class="dot">2</span><span>刪除這筆紀錄</span></li>
+      <li><span class="dot">3</span><span>清空全部歷史</span></li>
+      <li><span class="note-mark" aria-hidden="true">✦</span><span>最多可保留 20 筆歷史紀錄</span></li>
+    </ul>
+  </section>
+
+</main>
+</body>
+</html>
