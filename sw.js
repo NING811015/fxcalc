@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'fx-calculator-shell-v11';
+const CACHE_NAME = 'fx-calculator-shell-v12';
 const SHELL_FILES = [
   './',
   './index.html',
@@ -84,7 +84,7 @@ self.addEventListener('fetch', function (event) {
         }
         return response;
       }).catch(function () {
-        return cached || caches.match('./index.html');
+        return cached || Response.error();
       });
       return cached || network;
     })

@@ -479,7 +479,7 @@ function switchBase(code) {
   const current = evalExpr(state.expr);
   const info = currencyInfo(code);
   state.expr = (current && perOf(state.base) > 0 && perOf(code) > 0)
-    ? plain(current * perOf(state.base) / perOf(code), info.decimals === 0 ? 0 : 2)
+    ? plain(current * perOf(state.base) / perOf(code), info.decimals)
     : '';
   state.base = code;
 }
@@ -526,22 +526,54 @@ function openHistory() {
       item.className = 'histItem';
       const resultText = fmt(entry.result, info.decimals);
       const dotIdx = resultText.indexOf('.');
-      const resultHtml = dotIdx >= 0
-        ? resultText.slice(0, dotIdx) + '<span class="dec">' + resultText.slice(dotIdx) + '</span>'
-        : resultText;
-      const twdHtml = entry.base === 'TWD'
-        ? ''
-        : '<span class="histTwd">≈ NT$' + fmt(entry.twd, 0) + '</span>';
 
       const mainButton = document.createElement('button');
       mainButton.type = 'button';
       mainButton.className = 'histMain';
-      mainButton.innerHTML =
-        '<span class="histFlag">' + info.flag + '</span>' +
-        '<span class="histLeft"><span class="histExpr">' + entry.expr + '</span>' +
-        '<span class="histTime">' + entry.time + '</span></span>' +
-        '<span class="histRight"><span class="histResult"><span class="histSym">' + info.symbol + '</span>' + resultHtml + '</span>' +
-        twdHtml + '</span>';
+
+      const flagEl = document.createElement('span');
+      flagEl.className = 'histFlag';
+      flagEl.textContent = info.flag;
+
+      const leftEl = document.createElement('span');
+      leftEl.className = 'histLeft';
+      const exprEl = document.createElement('span');
+      exprEl.className = 'histExpr';
+      exprEl.textContent = entry.expr;
+      const timeEl = document.createElement('span');
+      timeEl.className = 'histTime';
+      timeEl.textContent = entry.time;
+      leftEl.appendChild(exprEl);
+      leftEl.appendChild(timeEl);
+
+      const rightEl = document.createElement('span');
+      rightEl.className = 'histRight';
+      const resultEl = document.createElement('span');
+      resultEl.className = 'histResult';
+      const symEl = document.createElement('span');
+      symEl.className = 'histSym';
+      symEl.textContent = info.symbol;
+      resultEl.appendChild(symEl);
+      if (dotIdx >= 0) {
+        resultEl.appendChild(document.createTextNode(resultText.slice(0, dotIdx)));
+        const decEl = document.createElement('span');
+        decEl.className = 'dec';
+        decEl.textContent = resultText.slice(dotIdx);
+        resultEl.appendChild(decEl);
+      } else {
+        resultEl.appendChild(document.createTextNode(resultText));
+      }
+      rightEl.appendChild(resultEl);
+      if (entry.base !== 'TWD') {
+        const twdEl = document.createElement('span');
+        twdEl.className = 'histTwd';
+        twdEl.textContent = '≈ NT$' + fmt(entry.twd, 0);
+        rightEl.appendChild(twdEl);
+      }
+
+      mainButton.appendChild(flagEl);
+      mainButton.appendChild(leftEl);
+      mainButton.appendChild(rightEl);
       mainButton.onclick = function () {
         if (!state.slots.includes(entry.base)) {
           const blankIndex = state.slots.indexOf(null);
