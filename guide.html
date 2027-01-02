@@ -344,39 +344,32 @@
     <div class="shot-frame">
       <img src="assets/guide/main-twd.jpg" alt="匯率計算機主畫面，顯示台幣 88,888 與多國即時換算" width="1028" height="2000">
       <svg class="overlay" viewBox="0 0 1028 2000" aria-hidden="true">
-        <!-- ① 右上 ↻ 更新匯率：一般操作（藍） -->
-        <circle class="anno-ring c-blue" cx="812" cy="76" r="34"/>
-        <line class="anno-line c-blue" x1="778" y1="76" x2="730" y2="76"/>
-        <circle class="f-blue" cx="704" cy="76" r="24" stroke="#fff" stroke-width="5"/>
-        <text x="704" y="86" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">1</text>
-
-        <!-- ② 藍框列：沿用原藍框，僅用短引線輕點右上空白處 -->
+        <!-- ① 藍框列：沿用原藍框，僅用短引線輕點右上空白處 -->
         <line class="anno-line c-blue" x1="470" y1="226" x2="404" y2="226"/>
         <circle class="f-blue" cx="476" cy="226" r="6"/>
         <circle class="f-blue" cx="378" cy="226" r="24" stroke="#fff" stroke-width="5"/>
-        <text x="378" y="236" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">2</text>
+        <text x="378" y="236" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">1</text>
 
-        <!-- ③ 長按 0：細線圓圈輕圈數字 0，徽章置於同鍵左側空白 -->
+        <!-- ② 長按 0：細線圓圈輕圈數字 0，徽章置於同鍵左側空白 -->
         <circle class="anno-ring c-accent" cx="398" cy="1798" r="48"/>
         <line class="anno-line c-accent" x1="350" y1="1798" x2="336" y2="1798"/>
         <circle class="f-accent" cx="312" cy="1798" r="24" stroke="#fff" stroke-width="5"/>
-        <text x="312" y="1808" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">3</text>
+        <text x="312" y="1808" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">2</text>
 
-        <!-- ④ 長按 ⌫：細線圓圈輕圈退格圖示，徽章置於同鍵右側空白 -->
+        <!-- ③ 長按 ⌫：細線圓圈輕圈退格圖示，徽章置於同鍵右側空白 -->
         <circle class="anno-ring c-accent" cx="630" cy="1798" r="48"/>
         <line class="anno-line c-accent" x1="678" y1="1798" x2="692" y2="1798"/>
         <circle class="f-accent" cx="716" cy="1798" r="24" stroke="#fff" stroke-width="5"/>
-        <text x="716" y="1808" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">4</text>
+        <text x="716" y="1808" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">3</text>
       </svg>
     </div>
 
     <ul class="legend">
-      <li><span class="dot blue">1</span><span>點一下更新匯率</span></li>
-      <li><span class="dot blue">2</span><span>點一下這欄輸入，再點一次清空金額</span></li>
-      <li><span class="dot">3</span><span>長按 <span class="kbd">0</span> 輸入 <span class="mark">00</span></span></li>
-      <li><span class="dot">4</span><span>長按 <span class="kbd">⌫</span> 清空全部</span></li>
+      <li><span class="dot blue">1</span><span>點一下這欄輸入，再點一次清空金額</span></li>
+      <li><span class="dot">2</span><span>長按 <span class="kbd">0</span> 輸入 <span class="mark">00</span></span></li>
+      <li><span class="dot">3</span><span>長按 <span class="kbd">⌫</span> 清空全部</span></li>
       <li><span class="note-mark" aria-hidden="true">✦</span><span>含稅／打折：100+10% ｜ 100−20%</span></li>
-      <li><span class="note-mark" aria-hidden="true">✦</span><span>沒網路時會使用前次同步匯率</span></li>
+      <li><span class="note-mark" aria-hidden="true">✦</span><span>匯率為參考價非牌告</span></li>
     </ul>
   </section>
 
@@ -390,12 +383,6 @@
         <div class="shot-frame crop-row">
           <svg class="crop-svg" viewBox="18 318 992 222" role="img" aria-label="美元幣別列局部截圖">
             <image href="assets/guide/main-usd.jpg" width="1028" height="2000"/>
-            <!-- 左右滑動徽章（與下方圖例完全相同） -->
-            <circle class="f-blue" cx="566" cy="429" r="36" stroke="#fff" stroke-width="6"/>
-            <text x="566" y="444" text-anchor="middle" fill="#fff" font-size="40" font-weight="700" font-family="system-ui, sans-serif">↔</text>
-            <!-- 長按上下排序徽章（與下方圖例完全相同） -->
-            <circle class="f-accent" cx="688" cy="429" r="36" stroke="#fff" stroke-width="6"/>
-            <text x="688" y="444" text-anchor="middle" fill="#fff" font-size="40" font-weight="700" font-family="system-ui, sans-serif">↕</text>
           </svg>
         </div>
         <ul class="legend compact" style="flex-direction:row;justify-content:center;align-items:center;gap:10px;white-space:nowrap">
@@ -484,7 +471,6 @@
       <li><span class="dot blue">1</span><span>點一下算式還原到計算機</span></li>
       <li><span class="dot">2</span><span>刪除這筆紀錄</span></li>
       <li><span class="dot">3</span><span>清空全部歷史</span></li>
-      <li><span class="note-mark" aria-hidden="true">✦</span><span>最多可保留 20 筆歷史紀錄</span></li>
     </ul>
   </section>
 
