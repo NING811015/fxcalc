@@ -533,7 +533,7 @@ function openHistory() {
   if (clearHistTimer) { clearTimeout(clearHistTimer); clearHistTimer = null; }
   panel.classList.remove('guideMode');
   panelBody.onscroll = null;
-  panelTitle.textContent = '計算歷史';
+  panelTitle.textContent = '歷史紀錄';
   panelTools.innerHTML = '';
   panelBody.innerHTML = '';
   if (!state.history.length) {
@@ -632,7 +632,7 @@ function openHistory() {
     const clearButton = document.createElement('button');
     clearButton.type = 'button';
     clearButton.className = 'clearHist';
-    clearButton.textContent = '清除全部歷史';
+    clearButton.textContent = '清除全部紀錄';
     clearButton.onclick = function () {
       if (clearButton.classList.contains('armed')) {
         if (clearHistTimer) { clearTimeout(clearHistTimer); clearHistTimer = null; }
@@ -645,7 +645,7 @@ function openHistory() {
         clearHistTimer = setTimeout(function () {
           clearHistTimer = null;
           clearButton.classList.remove('armed');
-          clearButton.textContent = '清除全部歷史';
+          clearButton.textContent = '清除全部紀錄';
         }, 3000);
       }
     };

@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'fx-calculator-shell-v15';
+const CACHE_NAME = 'fx-calculator-shell-v16';
 const SHELL_FILES = [
   './',
   './index.html',

@@ -138,8 +138,8 @@
     border-radius: 12px;
   }
   .shot-frame.crop-keys {
-    max-width: 220px;
-    border-radius: 12px;
+    max-width: 168px;
+    border-radius: 10px;
   }
   .shot-frame img {
     display: block;
@@ -317,6 +317,8 @@
     .legend { font-size: 13.5px; }
     .legend li { font-size: 13.5px; }
     .legend.compact { flex-wrap: wrap; row-gap: 6px; white-space: normal !important; }
+    .legend.gesture-legend { flex-direction: column !important; align-items: flex-start !important; width: fit-content !important; margin: 0 auto !important; gap: 7px !important; }
+    .gesture-sep { display: none; }
     .crop-stack { gap: 22px; }
   }
 
@@ -385,9 +387,9 @@
             <image href="assets/guide/main-usd.jpg" width="1028" height="2000"/>
           </svg>
         </div>
-        <ul class="legend compact" style="flex-direction:row;justify-content:center;align-items:center;gap:10px;white-space:nowrap">
+        <ul class="legend compact gesture-legend" style="flex-direction:row;justify-content:center;align-items:center;gap:10px;white-space:nowrap">
           <li style="gap:5px"><span class="dot blue" style="font-size:10px;letter-spacing:-1px">↔</span><span>左右滑動換幣別</span></li>
-          <li aria-hidden="true" style="color:var(--muted);font-weight:400">｜</li>
+          <li class="gesture-sep" aria-hidden="true" style="color:var(--muted);font-weight:400">｜</li>
           <li style="gap:5px"><span class="dot" style="font-size:11px">↕</span><span>長按上下拖曳排序</span></li>
         </ul>
       </div>
@@ -399,9 +401,9 @@
             <image href="assets/guide/main-usd.jpg" width="1028" height="2000"/>
           </svg>
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:220px;text-align:center;font-size:13.5px;font-weight:600;color:var(--ink)">
-          <span>計算歷史</span>
-          <span>複製換算結果</span>
+        <div style="display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:168px;text-align:center;font-size:13px;font-weight:600;color:var(--ink)">
+          <span>歷史紀錄</span>
+          <span>複製結果</span>
         </div>
       </div>
     </div>
@@ -440,12 +442,12 @@
     </ul>
   </section>
 
-  <!-- 圖 4：計算歷史 -->
-  <section class="card tilt-r" aria-label="計算歷史">
+  <!-- 圖 4：歷史紀錄 -->
+  <section class="card tilt-r" aria-label="歷史紀錄">
     <span class="tape beige top-right" aria-hidden="true"></span>
 
     <div class="shot-frame">
-      <svg class="crop-svg" viewBox="0 0 1028 920" role="img" aria-label="計算歷史面板截圖">
+      <svg class="crop-svg" viewBox="0 0 1028 920" role="img" aria-label="歷史紀錄面板截圖">
         <image href="assets/guide/history.jpg" width="1028" height="2000"/>
         <!-- ① 紀錄列：短引線輕點第一筆中央偏左留白 -->
         <line class="anno-line c-blue" x1="518" y1="258" x2="454" y2="258"/>
@@ -459,7 +461,7 @@
         <circle class="f-accent" cx="918" cy="356" r="24" stroke="#fff" stroke-width="5"/>
         <text x="918" y="366" text-anchor="middle" fill="#fff" font-size="27" font-weight="700" font-family="system-ui, sans-serif">2</text>
 
-        <!-- ③ 清除全部歷史：短引線輕指右側空白 -->
+        <!-- ③ 清除全部紀錄：短引線輕指右側空白 -->
         <line class="anno-line c-accent" x1="774" y1="806" x2="700" y2="806"/>
         <circle class="f-accent" cx="694" cy="806" r="6"/>
         <circle class="f-accent" cx="800" cy="806" r="24" stroke="#fff" stroke-width="5"/>
@@ -470,7 +472,7 @@
     <ul class="legend">
       <li><span class="dot blue">1</span><span>點一下算式還原到計算機</span></li>
       <li><span class="dot">2</span><span>刪除這筆紀錄</span></li>
-      <li><span class="dot">3</span><span>清空全部歷史</span></li>
+      <li><span class="dot">3</span><span>清除全部紀錄</span></li>
     </ul>
   </section>
 
